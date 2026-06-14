@@ -1,0 +1,160 @@
+// FlowShare Rust ↔ Kotlin FFI contract (uniffi 0.28).
+//
+// Generated bindings live at: app/build/generated/uniffi/uniffi/flowshare_core/flowshare_core.kt
+// Library name (System.loadLibrary): "uniffi_flowshare_core" → libuniffi_flowshare_core.so
+//
+// Naming: snake_case in UDL/Rust → camelCase in Kotlin (handled by uniffi-bindgen).
+
+namespace flowshare_core {
+    void init_logging(NativeLogLevel level);
+};
+
+enum NativeLogLevel {
+    "Debug",
+    "Info",
+};
+
+enum TransferControl {
+    "Pause",
+    "Resume",
+    "Cancel",
+};
+
+enum TransferDirection {
+    "Incoming",
+    "Outgoing",
+};
+
+enum TransferStatus {
+    "Queued",
+    "Negotiating",
+    "InProgress",
+    "Paused",
+    "Completed",
+    "Failed",
+    "Cancelled",
+};
+
+dictionary SessionConfig {
+    string session_id;
+    string display_name;
+};
+
+dictionary SelfInfo {
+    string device_id;
+    string display_name;
+    string platform;
+    u16? listen_port;
+};
+
+dictionary FileSpec {
+    string path;
+    string display_name;
+    string mime_type;
+    u64 size_bytes;
+};
+
+dictionary TransferRequest {
+    string peer_id;
+    sequence<FileSpec> files;
+};
+
+dictionary PeerSnapshot {
+    string id;
+    string display_name;
+    string address;
+    u32 port;
+    u64? rtt_ms;
+    boolean verified;
+    string? fingerprint;
+};
+
+dictionary TransferSnapshot {
+    string id;
+    string peer_id;
+    TransferDirection direction;
+    string file_name;
+    u64 total_bytes;
+    u64 transferred_bytes;
+    u64 instant_bps;
+    TransferStatus status;
+    string? error_code;
+    // For incoming completed transfers: absolute path to the file the engine
+    // wrote into the cacheDir we were given via accept_offer. Kotlin reads it,
+    // copies via MediaStore/SAF, then deletes.
+    string? local_path;
+};
+
+[Error]
+enum FlowShareException {
+    "Io",
+    "Network",
+    "Handshake",
+    "Timeout",
+    "PeerUnreachable",
+    "Crypto",
+    "InvalidKey",
+    "SessionExpired",
+    "Cancelled",
+    "Internal",
+};
+
+callback interface PeerEventListener {
+    void on_peer_discovered(PeerSnapshot peer);
+    void on_peer_lost(string peer_id);
+    void on_peer_updated(PeerSnapshot peer);
+};
+
+callback interface TransferEventListener {
+    void on_transfer_update(TransferSnapshot snapshot);
+};
+
+interface NativeEngine {
+    constructor();
+
+    void attach_peer_listener(PeerEventListener listener);
+    void attach_transfer_listener(TransferEventListener listener);
+
+    [Throws=FlowShareException]
+    SelfInfo self_info();
+
+    // Asks the engine to re-emit the current peer set through the attached listener.
+    void request_peer_snapshot();
+
+    [Throws=FlowShareException]
+    void start_session(SessionConfig config);
+
+    [Throws=FlowShareException]
+    void stop_session();
+
+    [Throws=FlowShareException]
+    void start_discovery(string service_name);
+
+    [Throws=FlowShareException]
+    void stop_discovery();
+
+    [Throws=FlowShareException]
+    void connect_peer(string peer_id);
+
+    [Throws=FlowShareException]
+    void disconnect_peer(string peer_id);
+
+    // Sends one outbound offer per file; returns the first transfer id created.
+    [Throws=FlowShareException]
+    string begin_transfer(TransferRequest request);
+
+    // Accept an inbound offer. `save_path` is an absolute path inside the
+    // app's cacheDir where the Rust engine streams the bytes; Kotlin copies
+    // it out to MediaStore/SAF when the snapshot reaches Completed.
+    [Throws=FlowShareException]
+    void accept_offer(string transfer_id, string save_path);
+
+    [Throws=FlowShareException]
+    void reject_offer(string transfer_id, string reason);
+
+    [Throws=FlowShareException]
+    void control_transfer(string transfer_id, TransferControl control);
+
+    [Throws=FlowShareException]
+    void shutdown();
+};

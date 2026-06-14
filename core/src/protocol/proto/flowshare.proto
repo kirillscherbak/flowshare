@@ -1,0 +1,169 @@
+syntax = "proto3";
+
+// FlowShare wire protocol v1.1
+// All envelopes after AuthOk are AEAD-sealed; framing is plaintext only for
+// Hello / HelloAck during the X25519 handshake.
+package flowshare.v1;
+
+// Top-level wrapper. Every frame on the wire is exactly one Envelope (after
+// optional AEAD sealing for post-handshake messages).
+message Envelope {
+  oneof payload {
+    Hello              hello              =  1;
+    HelloAck           hello_ack          =  2;
+    AuthOk             auth_ok            =  3;
+    TransferOffer      transfer_offer     =  4;
+    TransferAccept     transfer_accept    =  5;
+    TransferReject     transfer_reject    =  6;
+    Chunk              chunk              =  7;
+    ChunkAck           chunk_ack          =  8;
+    ChunkNack          chunk_nack         =  9;
+    TransferComplete   transfer_complete  = 10;
+    TransferConfirmed  transfer_confirmed = 11;
+    ClipboardData      clipboard_data     = 12;
+    TextMessage        text_message       = 13;
+    Close              close              = 14;
+    Ping               ping               = 15;
+    Pong               pong               = 16;
+  }
+}
+
+// ============================================================================
+//  Handshake
+// ============================================================================
+
+message Hello {
+  string protocol_version = 1; // "fs:v1"
+  bytes  session_id       = 2; // 16 random bytes (used as HKDF salt)
+  bytes  ephemeral_pubkey = 3; // 32 bytes, X25519
+  string device_id        = 4; // stable per-install UUID
+  string device_name      = 5; // human readable
+  string platform         = 6; // "macos" | "linux" | "windows" | "ios" | "android"
+  uint32 capabilities     = 7; // bitfield, reserved for future flags
+}
+
+message HelloAck {
+  bytes  ephemeral_pubkey = 1; // 32 bytes, X25519
+  string device_id        = 2;
+  string device_name      = 3;
+  string platform         = 4;
+  uint32 capabilities     = 5;
+}
+
+// First sealed message exchanged in both directions. Confirms that key
+// agreement succeeded and that both peers display the same fingerprint.
+message AuthOk {
+  bytes verifier = 1; // SHA256(session_key || direction_id)
+}
+
+// ============================================================================
+//  Transfers
+// ============================================================================
+
+message TransferOffer {
+  string transfer_id = 1; // UUIDv4
+  oneof  kind {
+    FileInfo      file      = 2;
+    TextInfo      text      = 3;
+    ClipboardInfo clipboard = 4;
+  }
+}
+
+message FileInfo {
+  string name        = 1;
+  uint64 size        = 2;
+  uint32 chunk_size  = 3; // sender-proposed chunk size in bytes
+  bytes  file_hash   = 4; // optional SHA-256 of full content (32 bytes)
+  string mime_type   = 5;
+  uint64 modified_ts = 6; // unix epoch seconds (optional)
+}
+
+message TextInfo {
+  uint64 size      = 1;
+  string mime_type = 2; // "text/plain", "text/markdown", ...
+}
+
+message ClipboardInfo {
+  string mime_type = 1;
+  uint64 size      = 2;
+}
+
+message TransferAccept {
+  string transfer_id   = 1;
+  uint64 resume_offset = 2; // 0 for fresh transfer
+}
+
+message TransferReject {
+  string transfer_id = 1;
+  string reason      = 2;
+}
+
+message Chunk {
+  string transfer_id = 1;
+  uint64 offset      = 2; // byte offset within transfer
+  uint32 sequence    = 3; // monotonically increasing per transfer
+  bytes  data        = 4; // raw bytes (already inside AEAD frame)
+  bool   last        = 5;
+}
+
+message ChunkAck {
+  string transfer_id = 1;
+  uint32 sequence    = 2;
+}
+
+// Receiver requests retransmission from `expected_offset`.
+message ChunkNack {
+  string transfer_id     = 1;
+  uint32 sequence        = 2;
+  uint64 expected_offset = 3;
+}
+
+message TransferComplete {
+  string transfer_id = 1;
+  bytes  total_hash  = 2; // SHA-256 of all bytes received (32 bytes)
+}
+
+message TransferConfirmed {
+  string transfer_id = 1;
+  bool   ok          = 2;
+  string error       = 3;
+}
+
+// ============================================================================
+//  Clipboard / Text quick share
+// ============================================================================
+
+message ClipboardData {
+  string mime_type = 1;
+  bytes  data      = 2;
+}
+
+message TextMessage {
+  string content   = 1;
+  string mime_type = 2; // "text/plain" | "text/markdown"
+}
+
+// ============================================================================
+//  Connection management
+// ============================================================================
+
+message Close {
+  uint32 code   = 1; // see CloseCode
+  string reason = 2;
+}
+
+enum CloseCode {
+  CLOSE_NORMAL              =  0;
+  CLOSE_PROTOCOL_ERROR      =  1;
+  CLOSE_INVALID_AUTH        =  2;
+  CLOSE_FRAME_TOO_LARGE     =  3;
+  CLOSE_NONCE_OVERFLOW      =  4;
+  CLOSE_TRANSFER_REJECTED   =  5;
+  CLOSE_INTERNAL            =  6;
+  CLOSE_TIMEOUT             =  7;
+  CLOSE_USER_CANCELLED      =  8;
+  CLOSE_VERSION_MISMATCH    =  9;
+}
+
+message Ping { uint64 nonce = 1; }
+message Pong { uint64 nonce = 1; }

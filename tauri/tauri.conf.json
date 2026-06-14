@@ -1,0 +1,39 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "FlowShare",
+  "version": "0.1.0",
+  "identifier": "app.flowshare.desktop",
+  "build": {
+    "beforeDevCommand": "npm --prefix ui run dev",
+    "beforeBuildCommand": "npm --prefix ui run build",
+    "devUrl": "http://localhost:1420",
+    "frontendDist": "../ui/dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "FlowShare",
+        "label": "main",
+        "width": 1100,
+        "height": 720,
+        "minWidth": 720,
+        "minHeight": 540,
+        "resizable": true,
+        "fullscreen": false,
+        "decorations": true
+      }
+    ],
+    "security": {
+      "csp": null,
+      "capabilities": ["default"]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "Utility",
+    "shortDescription": "Local-network P2P file & clipboard share — no clouds.",
+    "longDescription": "FlowShare moves files, text and clipboard contents between any two devices on the same network using an authenticated, end-to-end encrypted protocol. No third-party servers; no telemetry.",
+    "icon": ["icons/icon.png"]
+  }
+}

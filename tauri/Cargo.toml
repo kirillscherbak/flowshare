@@ -1,0 +1,58 @@
+[package]
+name        = "flowshare-app"
+description = "FlowShare desktop app — Tauri v2 shell wired to flowshare-core"
+version.workspace      = true
+edition.workspace      = true
+license.workspace      = true
+repository.workspace   = true
+rust-version.workspace = true
+
+[lib]
+name       = "flowshare_app_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+path       = "src/lib.rs"
+
+[[bin]]
+name = "flowshare-app"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build.workspace = true
+
+[dependencies]
+flowshare-core = { path = "../core" }
+
+# encoding helpers for clipboard payloads in Tauri events
+base64 = "0.22"
+
+# pretty logs in dev builds
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# Tauri runtime + first-party plugins
+tauri.workspace                          = true
+tauri-plugin-dialog.workspace            = true
+tauri-plugin-fs.workspace                = true
+tauri-plugin-clipboard-manager.workspace = true
+tauri-plugin-shell.workspace             = true
+
+# async / data
+tokio.workspace      = true
+bytes.workspace      = true
+serde.workspace      = true
+serde_json.workspace = true
+thiserror.workspace  = true
+tracing.workspace    = true
+uuid.workspace       = true
+
+# crypto / hashing (used for chunk hashing during transfer)
+sha2.workspace = true
+
+# config
+dirs.workspace = true
+
+[features]
+# Embed `ui/dist` so `cargo run -p flowshare-app` shows the UI without a Vite
+# dev server. `cargo tauri dev` disables this and uses `devUrl` instead.
+default = ["custom-protocol"]
+# `custom-protocol` is also required by `tauri build` for release bundles.
+custom-protocol = ["tauri/custom-protocol"]

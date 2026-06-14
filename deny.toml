@@ -1,0 +1,63 @@
+# cargo-deny policy for the FlowShare workspace.
+# Run with: `cargo deny check`
+
+[graph]
+all-features = true
+
+# ---------------------------------------------------------------------------
+# Advisory database — fail on any RUSTSEC entry.
+# ---------------------------------------------------------------------------
+[advisories]
+db-path = "~/.cargo/advisory-db"
+db-urls = ["https://github.com/rustsec/advisory-db"]
+yanked = "deny"
+ignore = []
+
+# ---------------------------------------------------------------------------
+# License policy. Allow common permissive licenses; refuse copyleft.
+# ---------------------------------------------------------------------------
+[licenses]
+allow = [
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "MIT",
+  "MIT-0",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "Zlib",
+  "Unicode-DFS-2016",
+  "Unicode-3.0",
+  "MPL-2.0",
+  "OpenSSL",
+  "BSL-1.0",
+  "CC0-1.0",
+]
+confidence-threshold = 0.93
+
+[[licenses.exceptions]]
+allow = ["OpenSSL"]
+crate = "ring"
+
+# ---------------------------------------------------------------------------
+# Banned crates and version bounds. Keep the list short and explicit.
+# ---------------------------------------------------------------------------
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+highlight = "all"
+deny = [
+  # OpenSSL would force a system-dep at build time; we use rustls equivalents.
+  { name = "openssl-sys" },
+]
+skip = []
+skip-tree = []
+
+# ---------------------------------------------------------------------------
+# Source policy — only crates.io for now.
+# ---------------------------------------------------------------------------
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

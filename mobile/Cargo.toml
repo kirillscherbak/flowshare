@@ -1,0 +1,46 @@
+[package]
+name        = "flowshare-mobile"
+description = "FlowShare mobile FFI shim — uniffi bindings for Android & iOS"
+version.workspace      = true
+edition.workspace      = true
+license.workspace      = true
+repository.workspace   = true
+rust-version.workspace = true
+
+[lib]
+# `name` becomes libuniffi_flowshare_core.so on Android — matching UniFFI's
+# default generated bindings which look for "uniffi_flowshare_core".
+name        = "uniffi_flowshare_core"
+crate-type  = ["cdylib", "staticlib"]
+path        = "src/lib.rs"
+
+# Standalone CLI used by Gradle to (re)generate Kotlin bindings from the UDL.
+# Invoked as: cargo run -p flowshare-mobile --bin uniffi-bindgen -- generate ...
+[[bin]]
+name = "uniffi-bindgen"
+path = "uniffi-bindgen.rs"
+
+[dependencies]
+flowshare-core = { path = "../core" }
+
+tokio.workspace            = true
+bytes.workspace            = true
+thiserror.workspace        = true
+tracing.workspace          = true
+uuid.workspace             = true
+sha2.workspace             = true
+
+parking_lot = "0.12"
+once_cell   = "1.19"
+log         = "0.4"
+
+uniffi = { version = "0.28", features = ["cli"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+android_logger = "0.14"
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+env_logger = "0.11"
+
+[build-dependencies]
+uniffi = { version = "0.28", features = ["build"] }

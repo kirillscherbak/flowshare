@@ -1,0 +1,60 @@
+[workspace]
+resolver = "2"
+members  = ["core", "tauri", "mobile"]
+
+[workspace.package]
+version      = "0.1.0"
+edition      = "2021"
+license      = "Apache-2.0"
+repository   = "https://github.com/flowshare/flowshare"
+rust-version = "1.82"
+
+[workspace.dependencies]
+# async / runtime
+tokio   = { version = "1.40", features = ["full"] }
+bytes   = "1.7"
+
+# encoding / serialization
+prost       = "0.14"
+prost-build = "0.14"
+protox      = "0.9"          # pure-Rust protobuf compiler (avoids external `protoc`)
+serde       = { version = "1", features = ["derive"] }
+serde_json  = "1"
+
+# error / logging / ids
+thiserror = "1"
+tracing   = "0.1"
+uuid      = { version = "1", features = ["v4", "serde"] }
+
+# crypto
+rand             = "0.8"
+sha2             = "0.10"
+hkdf             = "0.12"
+x25519-dalek     = { version = "2", features = ["zeroize"] }
+chacha20poly1305 = "0.10"
+
+# discovery / utilities
+mdns-sd     = "0.13"
+futures-util = { version = "0.3", default-features = false, features = ["std", "alloc"] }
+
+# Tauri
+tauri       = { version = "2", features = ["devtools"] }
+tauri-build = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-fs     = "2"
+tauri-plugin-clipboard-manager = "2"
+tauri-plugin-shell  = "2"
+
+# config / persistence
+dirs = "6"
+zeroize          = { version = "1", features = ["derive"] }
+
+[profile.release]
+lto           = "thin"
+codegen-units = 1
+panic         = "abort"
+strip         = true
+opt-level     = 3
+
+[profile.dev]
+opt-level = 1
